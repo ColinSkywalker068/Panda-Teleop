@@ -1,0 +1,64 @@
+<mujocoinclude>
+  <default>
+    <default class="room_visual">
+      <geom type="box" contype="0" conaffinity="0"/>
+    </default>
+  </default>
+  <asset>
+    <texture name="room_tile" type="2d" file="libero-textures/tile_grigia_caldera_porcelain_floor.png"/>
+    <texture name="room_plaster" type="2d" file="libero-textures/smooth_light_gray_plaster.png"/>
+    <texture name="room_wood" type="cube" file="libero-textures/martin_novak_wood_table.png"/>
+    <material name="room_floor" texture="room_tile" texrepeat="3 3" texuniform="true"
+              rgba=".78 .79 .80 1" specular=".08" shininess=".12"/>
+    <material name="room_walls" texture="room_plaster" texrepeat="2 2" texuniform="true"
+              rgba=".76 .78 .79 1" specular=".02"/>
+    <material name="worktop" texture="room_wood" rgba="1 .94 .85 1" specular=".18" shininess=".22"/>
+    <material name="powder_coat" rgba=".22 .26 .29 1" specular=".22" shininess=".28"/>
+    <material name="wall_trim" rgba=".52 .55 .55 1"/>
+    <material name="cabinet" rgba=".32 .40 .43 1" specular=".12"/>
+    <material name="drawer" rgba=".44 .51 .52 1" specular=".12"/>
+  </asset>
+  <worldbody>
+    <geom class="room_visual" name="room_floor" type="plane" pos="0 0 -.87"
+          size="3 3 .1" material="room_floor"/>
+    <geom class="room_visual" name="wall_rear" pos="-.77 .26 .49" size=".038 1.81 1.36"
+          material="room_walls"/>
+    <geom class="room_visual" name="wall_side" pos=".88 1.34 .49" size="1.68 .038 1.36"
+          material="room_walls"/>
+    <geom class="room_visual" pos="-.724 .26 -.826" size=".014 1.81 .043" material="wall_trim"/>
+    <geom class="room_visual" pos=".88 1.293 -.826" size="1.68 .014 .043" material="wall_trim"/>
+
+    <geom class="room_visual" name="panda_pedestal" pos="0 0 -.418" size=".103 .101 .398"
+          material="powder_coat"/>
+    <geom class="room_visual" pos="0 0 -.01" size=".108 .106 .01" material="powder_coat"/>
+    <geom class="room_visual" pos="0 0 -.843" size=".155 .146 .016" material="powder_coat"/>
+    <geom class="room_visual" name="table_leg_ne" pos=".812 .394 -.460" size=".024 .024 .408" material="powder_coat"/>
+    <geom class="room_visual" pos=".812 -.394 -.460" size=".024 .024 .408" material="powder_coat"/>
+    <geom class="room_visual" pos=".177 .394 -.460" size=".024 .024 .408" material="powder_coat"/>
+    <geom class="room_visual" pos=".177 -.394 -.460" size=".024 .024 .408" material="powder_coat"/>
+    <geom class="room_visual" pos=".495 .394 -.082" size=".341 .023 .030" material="powder_coat"/>
+    <geom class="room_visual" pos=".495 -.394 -.082" size=".341 .023 .030" material="powder_coat"/>
+    <geom class="room_visual" pos=".812 0 -.082" size=".024 .37 .030" material="powder_coat"/>
+    <geom class="room_visual" pos=".177 0 -.082" size=".024 .37 .030" material="powder_coat"/>
+
+    <geom class="room_visual" name="cabinet_case" pos="-.432 .745 -.515" size=".24 .387 .317"
+          material="cabinet"/>
+    <geom class="room_visual" pos="-.432 .745 -.181" size=".25 .396 .019" material="worktop"/>
+    <geom class="room_visual" pos="-.185 .745 -.326" size=".012 .366 .108" material="drawer"/>
+    <geom class="room_visual" pos="-.185 .745 -.555" size=".012 .366 .108" material="drawer"/>
+    <geom class="room_visual" pos="-.185 .745 -.744" size=".012 .366 .068" material="drawer"/>
+    <geom class="room_visual" pos="-.158 .745 -.271" size=".012 .103 .010" material="powder_coat"/>
+    <geom class="room_visual" pos="-.158 .745 -.497" size=".012 .103 .010" material="powder_coat"/>
+    <geom class="room_visual" pos="-.158 .745 -.709" size=".012 .103 .010" material="powder_coat"/>
+    <geom class="room_visual" pos="-.446 .893 -.111" size=".139 .169 .050" rgba=".39 .48 .49 1"/>
+    <geom class="room_visual" pos="-.446 .893 -.055" size=".144 .175 .009" rgba=".48 .58 .58 1"/>
+    <geom class="room_visual" pos="-.486 .545 -.130" size=".109 .113 .031" rgba=".60 .57 .47 1"/>
+    <geom class="room_visual" pos="-.486 .545 -.096" size=".112 .116 .006" rgba=".71 .67 .54 1"/>
+
+    <geom class="room_visual" pos="-.715 .566 .645" size=".016 .414 .267" material="powder_coat"/>
+    <geom class="room_visual" pos="-.695 .566 .645" size=".006 .399 .251" rgba=".56 .52 .43 1"/>
+    <geom class="room_visual" pos="-.686 .391 .670" size=".004 .078 .109" rgba=".82 .83 .79 1"/>
+    <geom class="room_visual" pos="-.686 .586 .715" size=".004 .093 .061" rgba=".62 .71 .70 1"/>
+    <geom class="room_visual" pos="-.684 .733 .580" size=".004 .071 .082" rgba=".79 .76 .64 1"/>
+  </worldbody>
+</mujocoinclude>

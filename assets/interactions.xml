@@ -1,0 +1,19 @@
+<mujocoinclude>
+  <worldbody>
+    <geom name="button_base" type="cylinder" pos=".35 -.27 .013" size=".043 .013" rgba=".20 .23 .26 1"/>
+    <body name="push_button" pos=".35 -.27 .048" gravcomp="1">
+      <joint name="button_slide" type="slide" axis="0 0 -1" range="0 .018"
+             stiffness="38" damping=".65" armature=".004"/>
+      <geom name="button_cap" type="cylinder" size=".027 .012" mass=".034" rgba=".90 .21 .16 1"/>
+    </body>
+
+    <geom name="slider_rail" type="box" pos=".68 .135 .009" size=".037 .135 .009" rgba=".20 .25 .30 1"/>
+    <geom name="slider_goal_mark" type="box" pos=".68 .225 .019" size=".035 .033 .001"
+          rgba=".28 .78 .48 1" contype="0" conaffinity="0"/>
+    <body name="push_slider" pos=".68 .045 .048" gravcomp="1">
+      <joint name="slider_slide" type="slide" axis="0 1 0" range="0 .18"
+             damping=".38" frictionloss=".62" armature=".012"/>
+      <geom name="slider_knob" type="box" size=".026 .023 .024" mass=".075" rgba=".18 .48 .90 1"/>
+    </body>
+  </worldbody>
+</mujocoinclude>

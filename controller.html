@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Panda Teleop</title>
+<style>
+  :root {
+    font-family: "Instrument Sans", system-ui, sans-serif;
+    color: #eef3ed;
+    background: #101813;
+    font-synthesis: none;
+    --mint: #aee7a8;
+    --muted: #aab9ad;
+    --border: #34483a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 34rem; margin: auto; padding: 1rem max(1rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+  header, .toolbar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+  h1 { font-size: 1.65rem; letter-spacing: -.04em; margin: .3rem 0 .7rem; }
+  #usb, #result { color: var(--muted); font-size: .82rem; }
+  .preview { position: relative; overflow: hidden; aspect-ratio: 16/10; display: grid; place-items: center; background: #080e0a; border: 1px solid var(--border); border-radius: .85rem; }
+  video { width: 100%; height: 100%; object-fit: contain; }
+  video[hidden] { display: none; }
+  #camera { position: absolute; padding: .7rem 1rem; background: var(--mint); color: #122115; border-color: var(--mint); }
+  #camera.running { inset: auto .5rem .5rem auto; min-height: 2rem; padding: .35rem .6rem; background: #18281de8; color: #eef3ed; border-color: var(--border); font-size: .8rem; }
+  #tracking { margin: .8rem 0 .2rem; color: var(--mint); font-weight: 700; }
+  #help { margin: 0 0 .95rem; min-height: 2.45em; color: var(--muted); font-size: .88rem; line-height: 1.4; }
+  button { border-radius: .65rem; border: 1px solid var(--border); color: inherit; background: #233529; min-height: 2.85rem; font-family: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+  button:disabled { opacity: .48; cursor: default; }
+  #clutch { min-height: 4.5rem; width: 100%; color: #142417; background: var(--mint); border-color: var(--mint); touch-action: none; user-select: none; -webkit-user-select: none; }
+  #clutch.held { color: #101813; background: #e1ffc3; }
+  .toolbar { margin-top: .6rem; align-items: stretch; }
+  .toolbar button { flex: 1; padding: .5rem; }
+  #record.active { background: #512c25; color: #ffd6c9; border-color: #ab6557; }
+  #result { min-height: 1.3rem; margin-bottom: 0; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Panda Teleop</h1><span id="usb">Connecting…</span></header>
+  <div class="preview">
+    <video id="video" muted playsinline hidden></video>
+    <button id="camera">Start camera</button>
+  </div>
+  <p id="tracking" role="status">Camera off</p>
+  <p id="help">Start the rear camera and point it at the tracking marker.</p>
+  <button id="clutch" disabled>Hold to move</button>
+  <div class="toolbar">
+    <button id="grip" disabled>Close gripper</button>
+    <button id="record" disabled>Record demo</button>
+    <button id="reset" disabled>Reset task</button>
+  </div>
+  <p id="result" role="status"></p>
+</main>
+<script>
+"use strict";
+const key = "__CONTROLLER_KEY__";
+const video = document.querySelector("#video");
+const camera = document.querySelector("#camera");
+const clutch = document.querySelector("#clutch");
+const grip = document.querySelector("#grip");
+const record = document.querySelector("#record");
+const reset = document.querySelector("#reset");
+const usb = document.querySelector("#usb");
+const trackingLabel = document.querySelector("#tracking");
+const help = document.querySelector("#help");
+const result = document.querySelector("#result");
+const canvas = document.createElement("canvas");
+const context = canvas.getContext("2d", {alpha: false});
+const framePeriodMs = 66;
+let stream;
+let cameraEpoch = 0;
+let cameraMessage = "";
+let online = false;
+let tracked = false;
+let pointer;
+let sending = Promise.resolve();
+let feedback = "";
+
+async function request(path, options = {}, deadlineMs = 1400) {
+  const abort = new AbortController();
+  const timeout = setTimeout(() => abort.abort(), deadlineMs);
+  try {
+    const response = await fetch(path, {
+      cache: "no-store",
+      ...options,
+      headers: {"X-Controller-Key": key, ...options.headers},
+      signal: abort.signal
+    });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return response;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function renderTracking() {
+  clutch.disabled = !online || !tracked || !stream;
+  trackingLabel.textContent = cameraMessage || (!stream ? "Camera off" :
+    tracked ? "Marker tracked" : "Looking for marker");
+  help.textContent = !stream ? "Start the rear camera and point it at the tracking marker." :
+    tracked ? "Keep the marker in view. Press and hold to move the gripper." :
+      "Show the whole marker in the rear camera, including its white border.";
+}
+
+function release() {
+  if (pointer === undefined) return;
+  pointer = undefined;
+  clutch.classList.remove("held");
+  clutch.textContent = "Hold to move";
+  void command({type: "clutch", held: false});
+}
+
+function setTracked(value) {
+  tracked = value;
+  if (!tracked) release();
+  renderTracking();
+}
+
+function setOnline(value) {
+  online = value;
+  usb.textContent = online ? "USB connected" : "USB disconnected";
+  for (const button of [grip, record, reset]) button.disabled = !online;
+  if (!online) setTracked(false);
+  else renderTracking();
+}
+
+function command(payload) {
+  sending = sending.then(async () => {
+    try {
+      await request("/command", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload),
+        keepalive: payload.type === "clutch" && !payload.held
+      });
+      feedback = "";
+    } catch {
+      feedback = "Command failed. Check the USB connection.";
+      setOnline(false);
+    }
+  });
+  return sending;
+}
+
+function stopCamera() {
+  release();
+  cameraEpoch++;
+  if (stream) for (const track of stream.getTracks()) track.stop();
+  stream = undefined;
+  video.srcObject = null;
+  video.hidden = true;
+  camera.textContent = "Start camera";
+  camera.classList.remove("running");
+  camera.disabled = false;
+  cameraMessage = "";
+  setTracked(false);
+}
+
+async function sendFrames(epoch) {
+  if (epoch !== cameraEpoch || !stream || document.hidden) return;
+  const start = performance.now();
+  if (video.readyState >= 2) {
+    const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+    const width = Math.round(video.videoWidth * scale);
+    const height = Math.round(video.videoHeight * scale);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    context.drawImage(video, 0, 0, width, height);
+    const jpeg = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", .72));
+    if (epoch !== cameraEpoch || !stream || document.hidden) return;
+    if (jpeg) {
+      try {
+        const response = await request("/frame", {method: "POST", body: jpeg}, 850);
+        const state = await response.json();
+        if (epoch === cameraEpoch) {
+          setOnline(true);
+          setTracked(state.tracked === true);
+        }
+      } catch {
+        if (epoch === cameraEpoch) setOnline(false);
+      }
+    }
+  }
+  if (epoch === cameraEpoch) {
+    setTimeout(() => sendFrames(epoch), Math.max(0, framePeriodMs - performance.now() + start));
+  }
+}
+
+camera.addEventListener("click", async () => {
+  if (stream) {
+    stopCamera();
+    return;
+  }
+  const epoch = ++cameraEpoch;
+  camera.disabled = true;
+  cameraMessage = "Opening rear camera…";
+  renderTracking();
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera API unavailable");
+    const rearCamera = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {facingMode: {ideal: "environment"}, width: {ideal: 640}, height: {ideal: 480}, frameRate: {ideal: 20}}
+    });
+    if (epoch !== cameraEpoch || document.hidden) {
+      for (const track of rearCamera.getTracks()) track.stop();
+      return;
+    }
+    stream = rearCamera;
+    for (const track of stream.getVideoTracks()) {
+      track.addEventListener("ended", () => {
+        if (epoch === cameraEpoch) stopCamera();
+      });
+    }
+    video.srcObject = stream;
+    video.hidden = false;
+    await video.play();
+    if (epoch !== cameraEpoch) return;
+    camera.textContent = "Stop camera";
+    camera.classList.add("running");
+    cameraMessage = "";
+    renderTracking();
+    void sendFrames(epoch);
+  } catch (error) {
+    if (epoch !== cameraEpoch) return;
+    stopCamera();
+    cameraMessage = error.name === "NotAllowedError"
+      ? "Allow rear camera access in the phone browser."
+      : "This browser could not start the rear camera.";
+    renderTracking();
+  } finally {
+    if (epoch === cameraEpoch || !stream) camera.disabled = false;
+  }
+});
+
+clutch.addEventListener("pointerdown", event => {
+  if (pointer !== undefined || !online || !tracked || !stream) return;
+  event.preventDefault();
+  clutch.setPointerCapture(event.pointerId);
+  pointer = event.pointerId;
+  clutch.classList.add("held");
+  clutch.textContent = "Moving · release to hold";
+  void command({type: "clutch", held: true});
+});
+for (const eventType of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  clutch.addEventListener(eventType, event => {
+    if (event.pointerId === pointer) release();
+  });
+}
+clutch.addEventListener("contextmenu", event => event.preventDefault());
+for (const [button, type] of [[grip, "grip"], [record, "record"], [reset, "reset"]]) {
+  button.addEventListener("click", () => {
+    if (type === "reset") release();
+    void command({type});
+  });
+}
+
+window.addEventListener("blur", release);
+window.addEventListener("pagehide", stopCamera);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopCamera();
+});
+
+async function pollStatus() {
+  try {
+    if (!document.hidden) {
+      const response = await request("/status");
+      const state = await response.json();
+      setOnline(true);
+      if (stream && !state.tracked) setTracked(false);
+      grip.textContent = state.closed ? "Open gripper" : "Close gripper";
+      record.textContent = state.recording ? "Save demo" : "Record demo";
+      record.classList.toggle("active", state.recording === true);
+      record.setAttribute("aria-pressed", String(state.recording === true));
+      result.textContent = feedback || (state.success ?
+        "Success · cube placed in tray" : state.recording ? "Recording on the PC" : "");
+    }
+  } catch {
+    setOnline(false);
+    result.textContent = feedback;
+  } finally {
+    setTimeout(pollStatus, 300);
+  }
+}
+void pollStatus();
+</script>
+</body>
+</html>

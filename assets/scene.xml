@@ -1,0 +1,39 @@
+<mujoco model="Panda Teleop | Cube to Tray">
+  <include file="panda.xml"/>
+  <include file="workspace.xml"/>
+  <include file="interactions.xml"/>
+  <option timestep="0.002" sdf_iterations="45" sdf_initpoints="50"/>
+  <visual>
+    <global offwidth="640" offheight="480"/>
+    <headlight diffuse=".42 .43 .45" ambient=".28 .29 .31"/>
+  </visual>
+  <asset>
+    <mesh name="cube_surface" inertia="exact"
+          vertex="-.021 -.021 -.021  .021 -.021 -.021  .021 .021 -.021  -.021 .021 -.021
+                  -.021 -.021 .021   .021 -.021 .021   .021 .021 .021   -.021 .021 .021"
+          face="0 2 1 0 3 2  4 5 6 4 6 7  0 1 5 0 5 4  1 2 6 1 6 5
+                2 3 7 2 7 6  3 0 4 3 4 7"/>
+    <material name="tray" rgba=".17 .58 .48 1"/>
+  </asset>
+  <worldbody>
+    <light pos=".50 -.55 1.85" dir="-.05 .2 -1" diffuse=".76 .71 .64" specular=".27 .25 .22"/>
+    <light pos="-.35 .95 1.25" dir=".35 -.5 -1" diffuse=".34 .39 .43" castshadow="false"/>
+    <camera name="overview" pos="1.28 -1.42 1.2" xyaxes=".85 .53 0 -.30 .48 .82" fovy="50"/>
+    <!-- LIBERO tabletop agent pose, translated by our table center minus LIBERO's (0, 0, .90). -->
+    <camera name="agentview" pos="1.1536131746834771 0 .7103500240372423"
+            quat=".6380177736282349 .3048497438430786 .30484986305236816 .6380177736282349" fovy="45"/>
+    <geom name="table_top" type="box" pos=".495 0 -.026" size=".395 .475 .026" material="worktop"/>
+    <body name="cube" pos=".53 -.16 .023">
+      <freejoint name="cube_free"/>
+      <geom name="cube_collider" type="sdf" mesh="cube_surface" mass=".045"
+            friction="1.5 .008 .001" rgba="1 .52 .13 1"/>
+    </body>
+    <body name="tray" pos=".53 .17 0">
+      <geom name="tray_floor" type="box" pos="0 0 .007" size=".085 .079 .007" material="tray"/>
+      <geom name="tray_rim_near" type="box" pos="-.080 0 .024" size=".005 .079 .012" material="tray"/>
+      <geom name="tray_rim_far" type="box" pos=".080 0 .024" size=".005 .079 .012" material="tray"/>
+      <geom name="tray_rim_left" type="box" pos="0 -.074 .024" size=".075 .005 .012" material="tray"/>
+      <geom name="tray_rim_right" type="box" pos="0 .074 .024" size=".075 .005 .012" material="tray"/>
+    </body>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,6 @@
+glfw==2.11.0
+h5py==3.16.0
+mujoco==3.17.0
+numpy==2.5.5
+opencv-contrib-python==5.1.0.95
+scipy==1.18.1

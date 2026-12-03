@@ -1,0 +1,39 @@
+Panda Teleop
+
+1. Complete the setup in README.md. Plug in and unlock your Huawei, then
+   run Start Panda Teleop.cmd. The native Panda Teleop app opens on the phone.
+2. Allow camera access if prompted. Point the rear camera at a well-lit part
+   of the room and gently move the phone until the app shows Tracking.
+   Ordinary furniture and surfaces provide the tracking reference.
+3. Press and hold Hold to move and move or rotate the phone. The first press
+   sets the forward direction. The floor stays level in the simulated workspace.
+   Release to hold the current tool target. Reposition your hand and press again
+   to continue from the gripper's current pose.
+4. Tap Close gripper or Open gripper. Approach the cube from above, close,
+   lift, move above the tray, and open. The phone shows task success.
+   For alignment near the cube, release Hold to move and turn on Fine.
+   It scales translation and rotation to one quarter. Lock wrist keeps
+   the tool at its current orientation while the phone moves it.
+5. Tap Record demo, perform the task, then tap Save demo. Reset and closing the
+   simulator also finish an active recording.
+
+Use the closed gripper to press the red button straight down. To move the blue
+slider, bring the gripper beside it and push it along the rail to the green end.
+The PC viewer marks each task done, and Reset scene resets both objects.
+
+Recordings are .hdf5 files next to this launcher in the recordings folder.
+They contain simulated joint state, tool and cube poses, gripper and pose
+commands, phone pose and tracking status, task success, and timestamped
+128 x 128 agent and wrist RGB images. New files use camera/agentview_rgb
+and camera/eye_in_hand_rgb. The same camera views are stacked on the right
+of the PC window. Drag to orbit the main view, right-drag to pan, and scroll
+to zoom. Huawei AR Engine processes the phone camera
+on the phone. The app sends pose samples and button commands via the USB
+tunnel. Loss of tracking releases the hold-to-move control.
+
+Panda Teleop.apk is the local Android build. Its source is in Android/.
+The PC launcher uses the .venv folder next to it. The USB bridge uses adb
+on PATH or the copy in %LOCALAPPDATA%\Programs\scrcpy.
+The earlier tracking-board controller can be started with:
+    Start Panda Teleop.cmd --board
+
